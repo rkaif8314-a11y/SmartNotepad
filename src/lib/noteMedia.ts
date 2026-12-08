@@ -1,5 +1,5 @@
 'use client';
-import { supabase } from '@/lib/supabase/client';
+import { supabase } from '@/lib/supabase';
 export type Reaction = 'like'|'love'|'laugh'|'idea'|'important'|'celebrate';
 export type NoteMedia = { id:string; noteId:string; mediaType:'gif'|'sticker'|'image'; mediaUrl:string; altText:string|null; createdAt:string };
 export async function listReactions(noteId:string){const {data,error}=await supabase.from('note_reactions').select('reaction,user_id,created_at').eq('note_id',noteId);if(error)throw error;return data??[];}
