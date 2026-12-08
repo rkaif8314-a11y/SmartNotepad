@@ -218,8 +218,10 @@ export default function AccountSettings({ settings, onUpdate, onLogout }: Props)
         <div className="h-px bg-border" />
         <SettingsToggle
           label="Two-factor authentication"
-          description="Add an extra layer of security to your account"
+          description="Two-factor authentication setup is not available yet."
          
+          checked={false}
+          disabled
           onChange={() => toast.info('2FA setup coming soon')}
         />
       </div>
