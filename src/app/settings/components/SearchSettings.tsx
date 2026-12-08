@@ -16,7 +16,7 @@ export default function SearchSettings({ settings, onUpdate }: Props) {
       <div className="flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-900 dark:bg-blue-950/30">
         <Globe size={17} className="mt-0.5 shrink-0 text-blue-600" />
         <div>
-          <p className="text-sm font-semibold text-blue-900 dark:text-blue-200">Live web search is enabled</p>
+          <p className="text-sm font-semibold text-blue-900 dark:text-blue-200">Live web search + AI research</p>
           <p className="mt-1 text-xs leading-5 text-blue-800/80 dark:text-blue-300/80">Every query now goes through SmartNotepad&apos;s server-side live search route instead of demo/mock data.</p>
         </div>
       </div>
@@ -26,8 +26,8 @@ export default function SearchSettings({ settings, onUpdate }: Props) {
           <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-secondary text-primary"><ShieldCheck size={17} /></div>
           <div>
             <h3 className="text-sm font-semibold">Search provider</h3>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">DuckDuckGo powers the built-in live search through the server. No search-provider API key is exposed in browser code.</p>
-            <span className="mt-3 inline-flex rounded-full border border-border bg-muted px-2.5 py-1 text-[11px] font-medium">DuckDuckGo • Live</span>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">SmartNotepad uses server-side search providers and keeps all provider credentials off the browser. AI research selects the first configured provider: Perplexity, Gemini, then OpenAI.</p>
+            <span className="mt-3 inline-flex rounded-full border border-border bg-muted px-2.5 py-1 text-[11px] font-medium">Multi-provider • Server-side</span>
           </div>
         </div>
       </div>
