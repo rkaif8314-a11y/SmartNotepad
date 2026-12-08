@@ -125,6 +125,31 @@ async function fetchText(url: URL | string, referer = 'https://www.google.com/')
   return response.text();
 }
 
+async function searchTavily(query: string): Promise<SearchResult[]> {
+  const response = await fetch('https://api.tavily.com/search', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      api_key: process.env.TAVILY_API_KEY,
+      query,
+      search_depth: 'advanced',
+      max_results: MAX_RESULTS,
+      include_answer: false,
+      include_raw_content: false,
+      topic: 'general',
+    }),
+    cache: 'no-store',
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error('Tavily returned HTTP ' + response.status);
+  const data = await response.json() as {
+    results?: Array<{ title?: string; url?: string; content?: string }>;
+  };
+  return dedupe((data.results ?? []).map(item =>
+    makeResult(item.url || '', item.title || '', item.content || ''),
+  ).filter((item): item is SearchResult => Boolean(item)));
+}
+
 async function searchGoogle(query: string) {
   const url = new URL('https://www.google.com/search');
   url.searchParams.set('q', query); url.searchParams.set('num', '10'); url.searchParams.set('hl', 'en');
@@ -170,6 +195,7 @@ export async function GET(request: NextRequest) {
   if (query.length > 200) return NextResponse.json({ error: 'Search query is too long.' }, { status: 400 });
 
   const providers: Array<[string, (q: string) => Promise<SearchResult[]>]> = [
+    ...(process.env.TAVILY_API_KEY ? [['tavily', searchTavily] as [string, (q: string) => Promise<SearchResult[]>]] : []),
     ['google', searchGoogle],
     ['duckduckgo', searchDuckDuckGo],
     ['duckduckgo-lite', searchDuckDuckGoLite],
