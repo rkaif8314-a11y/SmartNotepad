@@ -12,6 +12,24 @@ A modern cloud-based note-taking application built with Next.js, React, TypeScri
 - **Responsive note editor**
 - **Modern Tailwind CSS interface**
 
+
+## AI Web Research
+
+SmartNotepad includes a live web-search panel and an AI research workflow. Search results can be turned into a structured research brief with source links, copied, or inserted into the active note.
+
+Configure at least one provider key as a **server-side** environment variable in Vercel (Project Settings → Environment Variables):
+
+- \`PERPLEXITY_API_KEY\` — preferred; uses Perplexity Sonar with live web search.
+- \`GEMINI_API_KEY\` — fallback; uses Gemini with Google Search grounding.
+- \`OPENAI_API_KEY\` — fallback; uses the OpenAI Responses API with web search.
+
+The provider order is Perplexity → Gemini → OpenAI. Keys must never use a \`NEXT_PUBLIC_\` prefix. AI research returns a clear setup message if no provider key is configured. The existing web-results search remains available independently.
+
+Optional model overrides:
+
+- \`GEMINI_RESEARCH_MODEL\` (default: \`gemini-2.5-flash\`)
+- \`OPENAI_RESEARCH_MODEL\` (default: \`gpt-4.1-mini\`)
+
 ## 🛠️ Tech Stack
 
 - Next.js
