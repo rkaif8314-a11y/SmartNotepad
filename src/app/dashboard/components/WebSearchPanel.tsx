@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, ExternalLink, Globe, Loader2, Plus, Search, Sparkles, Copy, Check, BookOpen } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -41,6 +41,7 @@ export default function WebSearchPanel({ onInsertIntoNote, hasActiveNote }: Prop
   const [copied, setCopied] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const searchControllerRef = useRef<AbortController | null>(null);
+  useEffect(() => () => searchControllerRef.current?.abort(), []);
 
   const handleSearch = async () => {
     const q = query.trim();
@@ -145,7 +146,7 @@ export default function WebSearchPanel({ onInsertIntoNote, hasActiveNote }: Prop
             ref={inputRef}
             type="search"
             value={query}
-            onChange={e => setQuery(e.target.value)}
+            onChange={e => { const nextQuery = e.target.value; setQuery(nextQuery); setAnswer(''); setCitations([]); setResearchError(''); if (nextQuery.trim() !== searchedQuery) { searchControllerRef.current?.abort(); setResults([]); setState('idle'); } }}
             onKeyDown={e => { if (e.key === 'Enter') void handleSearch(); }}
             placeholder="Search anything on the web…"
             aria-label="Search the web"
