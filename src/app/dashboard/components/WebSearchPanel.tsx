@@ -40,10 +40,14 @@ export default function WebSearchPanel({ onInsertIntoNote, hasActiveNote }: Prop
   const [researchError, setResearchError] = useState('');
   const [copied, setCopied] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const searchControllerRef = useRef<AbortController | null>(null);
 
   const handleSearch = async () => {
     const q = query.trim();
     if (!q) { inputRef.current?.focus(); return; }
+    searchControllerRef.current?.abort();
+    const controller = new AbortController();
+    searchControllerRef.current = controller;
     setState('loading');
     setResults([]);
     setAnswer('');
@@ -56,21 +60,27 @@ export default function WebSearchPanel({ onInsertIntoNote, hasActiveNote }: Prop
         method: 'GET',
         cache: 'no-store',
         headers: { Accept: 'application/json' },
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(18000)]),
       });
       const data = await response.json() as { results?: SearchResult[]; error?: string };
       if (!response.ok) throw new Error(data.error || 'Search failed.');
+      if (controller.signal.aborted) return;
       const nextResults = Array.isArray(data.results) ? data.results : [];
       setResults(nextResults);
       setState(nextResults.length ? 'results' : 'empty');
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'Could not search the web.');
+      if (controller.signal.aborted) return;
+      setErrorMessage(error instanceof Error && error.name === 'TimeoutError' ? 'Search took too long. Please try again.' : error instanceof Error ? error.message : 'Could not search the web.');
       setState('error');
+    } finally {
+      if (searchControllerRef.current === controller) searchControllerRef.current = null;
     }
   };
 
   const handleResearch = async () => {
-    const q = (searchedQuery || query).trim();
+    const q = query.trim();
     if (!q) { inputRef.current?.focus(); return; }
+    const currentResults = searchedQuery === q ? results : [];
     setResearching(true);
     setResearchError('');
     setAnswer('');
@@ -81,12 +91,13 @@ export default function WebSearchPanel({ onInsertIntoNote, hasActiveNote }: Prop
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
           query: q,
-          sources: results.map(({ title, url }) => ({ title, url })),
+          sources: currentResults.map(({ title, url }) => ({ title, url })),
         }),
       });
       const data = await response.json() as { answer?: string; citations?: Citation[]; provider?: string; error?: string };
       if (!response.ok) throw new Error(data.error || 'AI research could not be completed.');
       setAnswer(data.answer || '');
+      setSearchedQuery(q);
       setCitations(Array.isArray(data.citations) ? data.citations : []);
       setProvider(data.provider || 'AI research');
     } catch (error) {
