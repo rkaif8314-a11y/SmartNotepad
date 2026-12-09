@@ -13,7 +13,7 @@ interface SearchResult {
 }
 
 const MAX_RESULTS = 10;
-const TIMEOUT_MS = 7000;
+const TIMEOUT_MS = 4000;
 
 function decodeHtml(value: string): string {
   return value
@@ -24,19 +24,21 @@ function decodeHtml(value: string): string {
     .replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
 }
 
-function normalizeUrl(raw: string): string | null {
+function normalizeUrl(raw: string, baseUrl = 'https://www.google.com'): string | null {
   try {
     const decoded = decodeHtml(raw);
-    const parsed = new URL(decoded, 'https://www.google.com');
-    const target = parsed.searchParams.get('uddg') || parsed.searchParams.get('url');
-    const finalUrl = target ? decodeURIComponent(target) : parsed.toString();
-    if (!/^https?:\/\//i.test(finalUrl)) return null;
-    return finalUrl;
+    const parsed = new URL(decoded, baseUrl);
+    const target = parsed.searchParams.get('uddg') || parsed.searchParams.get('url') || (parsed.hostname.endsWith('google.com') ? parsed.searchParams.get('q') : null);
+    const destination = target ? new URL(target) : parsed;
+    if (destination.protocol !== 'https:' && destination.protocol !== 'http:') return null;
+    destination.username = '';
+    destination.password = '';
+    return destination.toString();
   } catch { return null; }
 }
 
-function makeResult(url: string, title: string, snippet = ''): SearchResult | null {
-  const normalized = normalizeUrl(url);
+function makeResult(url: string, title: string, snippet = '', baseUrl = 'https://www.google.com'): SearchResult | null {
+  const normalized = normalizeUrl(url, baseUrl);
   if (!normalized) return null;
   try {
     const parsed = new URL(normalized);
@@ -69,7 +71,7 @@ function parseGoogle(html: string): SearchResult[] {
   while ((match = pattern.exec(html)) && results.length < MAX_RESULTS) {
     const title = decodeHtml(match[2]);
     if (title.length < 3 || /^(Images|Videos|News|Maps|Shopping|More)$/i.test(title)) continue;
-    const result = makeResult(match[1], title);
+    const result = makeResult(match[1], title, '', 'https://www.google.com/');
     if (result) results.push(result);
   }
   return dedupe(results);
@@ -80,7 +82,7 @@ function parseDuckDuckGo(html: string): SearchResult[] {
   const pattern = /<a[^>]+class="result__a"[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(html)) && results.length < MAX_RESULTS) {
-    const result = makeResult(match[1], match[2]);
+    const result = makeResult(match[1], match[2], '', 'https://html.duckduckgo.com/html/');
     if (result) results.push(result);
   }
   return dedupe(results);
@@ -93,7 +95,7 @@ function parseDuckDuckGoLite(html: string): SearchResult[] {
   while ((match = pattern.exec(html)) && results.length < MAX_RESULTS) {
     const title = decodeHtml(match[2]);
     if (title.length < 3 || /^(Next|Previous)$/i.test(title)) continue;
-    const result = makeResult(match[1], title);
+    const result = makeResult(match[1], title, '', 'https://lite.duckduckgo.com/lite/');
     if (result) results.push(result);
   }
   return dedupe(results);
@@ -196,11 +198,11 @@ export async function GET(request: NextRequest) {
 
   const providers: Array<[string, (q: string) => Promise<SearchResult[]>]> = [
     ...(process.env.TAVILY_API_KEY ? [['tavily', searchTavily] as [string, (q: string) => Promise<SearchResult[]>]] : []),
+    ['duckduckgo-lite', searchDuckDuckGoLite],
     ['google', searchGoogle],
     ['duckduckgo', searchDuckDuckGo],
-    ['duckduckgo-lite', searchDuckDuckGoLite],
-    ['reader', searchViaReader],
     ['wikipedia', searchWikipedia],
+    ['reader', searchViaReader],
   ];
 
   const errors: string[] = [];
